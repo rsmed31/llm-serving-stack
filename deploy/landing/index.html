@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Self-Hosted LLM Serving @ Scale</title>
+  <style>
+    :root {
+      --bg:     #0d1117;
+      --surface:#161b22;
+      --border: #30363d;
+      --text:   #c9d1d9;
+      --muted:  #8b949e;
+      --accent: #58a6ff;
+      --green:  #3fb950;
+      --yellow: #d29922;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.6; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+    header { text-align: center; padding: 4rem 0 3rem; border-bottom: 1px solid var(--border); }
+    header h1 { font-size: 2.2rem; font-weight: 700; color: #e6edf3; }
+    header p  { margin-top: .75rem; color: var(--muted); font-size: 1.05rem; }
+    .cta { display: inline-block; margin-top: 1.5rem; padding: .6rem 1.4rem;
+           background: var(--accent); color: #0d1117; border-radius: 6px; font-weight: 600; }
+    .cta:hover { background: #79c0ff; text-decoration: none; }
+
+    h2 { font-size: 1.3rem; color: #e6edf3; margin: 2.5rem 0 1rem; padding-bottom: .4rem; border-bottom: 1px solid var(--border); }
+
+    pre.arch {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+      padding: 1.2rem 1.5rem; overflow-x: auto; font-size: .85rem; color: var(--text);
+      line-height: 1.5;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+    th { background: var(--surface); color: var(--muted); text-align: left; padding: .6rem 1rem; border: 1px solid var(--border); }
+    td { padding: .6rem 1rem; border: 1px solid var(--border); }
+    tr:nth-child(even) td { background: var(--surface); }
+
+    .badge { display: inline-block; padding: .2rem .6rem; border-radius: 12px; font-size: .8rem; font-weight: 600; }
+    .badge-green  { background: rgba(63,185,80,.15);  color: var(--green); }
+    .badge-yellow { background: rgba(210,153,34,.15); color: var(--yellow); }
+
+    .video-placeholder {
+      background: var(--surface); border: 2px dashed var(--border); border-radius: 8px;
+      padding: 3rem 2rem; text-align: center; color: var(--muted);
+    }
+
+    .stack-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: .75rem; margin-top: 1rem; }
+    .stack-card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: .75rem 1rem; font-size: .9rem; }
+    .stack-card strong { color: var(--accent); display: block; }
+
+    footer { margin-top: 4rem; padding-top: 2rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .85rem; text-align: center; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>Self-Hosted LLM Serving @ Scale</h1>
+    <p>Llama-3.1-8B-AWQ · vLLM · 200+ concurrent users · live observable dashboard</p>
+    <a class="cta" href="/grafana">View Live Dashboard →</a>
+  </header>
+
+  <section>
+    <h2>Architecture</h2>
+    <pre class="arch">
+  ┌─ BENCHMARK PLANE (ephemeral, RunPod A100) ───────────────────┐
+  │  vLLM (Llama-3.1-8B-AWQ)  port 8001                         │
+  │    ↑ k6 storm: 200 VUs → ramp → spike 400                   │
+  │  Prometheus scrapes /metrics every 5 s                       │
+  │  Grafana shows live panels                                    │
+  └───────────────────┬──────────────────────────────────────────┘
+                      │  export: prometheus-data.tar · k6-summary.json
+                      ▼
+  ┌─ SHOWCASE PLANE (always-on, DigitalOcean) ───────────────────┐
+  │  Caddy  →  HTTPS (auto Let's Encrypt) + basicauth gate       │
+  │            /grafana  →  Grafana (anonymous Viewer)           │
+  │            /         →  this landing page                     │
+  │  Prometheus serves the seeded time-series                    │
+  │  GitHub Actions: validate → deploy → uptime ping (6 h)       │
+  └──────────────────────────────────────────────────────────────┘</pre>
+  </section>
+
+  <section>
+    <h2>Load Test Results</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Metric</th>
+          <th>Value</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Peak VUs</td>             <td>400</td>                          <td>spike stage</td></tr>
+        <tr><td>Sustained VUs</td>        <td>200</td>                          <td>2-minute hold</td></tr>
+        <tr><td>Output throughput</td>    <td><em>fill after run</em> tok/s</td><td>generation tokens / s</td></tr>
+        <tr><td>p99 TTFT</td>             <td><em>fill after run</em> ms</td>   <td>time to first token</td></tr>
+        <tr><td>p99 E2E latency</td>      <td><em>fill after run</em> ms</td>   <td>full request round-trip</td></tr>
+        <tr><td>Error rate</td>           <td>&lt; 1 %</td>                     <td>HTTP non-200</td></tr>
+        <tr><td>KV-cache peak</td>        <td><em>fill after run</em> %</td>    <td>vllm:kv_cache_usage_perc</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:.75rem; color:var(--muted); font-size:.85rem;">
+      Full details in <a href="https://github.com/YOUR_GITHUB/llm-serving-stack">k6-summary.json</a> and the Grafana dashboard.
+    </p>
+  </section>
+
+  <section>
+    <h2>Demo</h2>
+    <div class="video-placeholder">
+      <!-- Replace this block with an iframe or img once you have the recording -->
+      <p style="font-size:1.1rem;">📹 Load-test screen recording</p>
+      <p style="margin-top:.5rem; font-size:.9rem;">
+        Upload the screen recording to YouTube (unlisted) and embed it here, or add a GIF to the repo and use &lt;img&gt;.
+      </p>
+      <p style="margin-top:1rem;">
+        <a href="https://github.com/YOUR_GITHUB/llm-serving-stack">View on GitHub →</a>
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Stack</h2>
+    <div class="stack-grid">
+      <div class="stack-card"><strong>vLLM</strong>OpenAI-compatible server, paged KV-cache, AWQ quant</div>
+      <div class="stack-card"><strong>k6</strong>Scriptable load generator, VU ramp + spike stages</div>
+      <div class="stack-card"><strong>Prometheus</strong>5-second scrape of vllm: metrics</div>
+      <div class="stack-card"><strong>Grafana</strong>Auto-provisioned dashboards, seeded data</div>
+      <div class="stack-card"><strong>Caddy</strong>Automatic HTTPS + basicauth gate</div>
+      <div class="stack-card"><strong>LlamaIndex + ChromaDB</strong>RAG client with persistent vector store</div>
+      <div class="stack-card"><strong>GitHub Actions</strong>CI validate → deploy → 6-hour uptime ping</div>
+      <div class="stack-card"><strong>DigitalOcean</strong>Always-on $6/mo droplet, no GPU needed</div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Built by <a href="https://github.com/YOUR_GITHUB">Mohamed</a> ·
+       <a href="https://github.com/YOUR_GITHUB/llm-serving-stack">GitHub repo</a> ·
+       Dashboard credentials: <code>showcase / &lt;ask me&gt;</code>
+    </p>
+  </footer>
+
+</div>
+</body>
+</html>

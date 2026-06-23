@@ -1,0 +1,28 @@
+# Caddyfile — showcase plane (DigitalOcean droplet).
+# Replace llm-demo.yourdomain.com with your actual domain.
+# Caddy issues a Let's Encrypt cert automatically on first start.
+#
+# BASICAUTH_HASH is injected at runtime from the Docker env
+# (set via GitHub secret, never committed as plaintext).
+# Generate it once:
+#   docker run --rm caddy:2 caddy hash-password --plaintext 'yourpassword'
+
+llm-demo.yourdomain.com {
+    encode gzip
+
+    # Single shared credential for recruiters — one login, read-only access.
+    basicauth {
+        showcase {env.BASICAUTH_HASH}
+    }
+
+    # Grafana behind /grafana — strip prefix before proxying.
+    handle_path /grafana* {
+        reverse_proxy grafana:3000
+    }
+
+    # Everything else → static landing page.
+    handle {
+        root * /srv/landing
+        file_server
+    }
+}

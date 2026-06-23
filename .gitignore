@@ -1,0 +1,33 @@
+# runtime artifacts — never commit
+k6-summary.json
+bench/results/
+app/storage/
+
+# python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+dist/
+.eggs/
+
+# secrets / local config
+.env
+*.env.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Claude Code local settings
+.claude/
+
+# benchmark tarball can be committed (see deploy/seed/restore.sh),
+# but exclude it by default — commit explicitly with `git add -f`
+# deploy/seed/prometheus-data.tar

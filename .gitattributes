@@ -1,0 +1,10 @@
+# Ensure shell scripts always use LF on checkout (required for bash on Linux/RunPod)
+*.sh    text eol=lf
+*.js    text eol=lf
+*.py    text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.json  text eol=lf
+*.md    text eol=lf
+*.html  text eol=lf
+Caddyfile text eol=lf
